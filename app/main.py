@@ -1,41 +1,18 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-import json
+from app.database.session import engine
+from app.database.base_class import Base
+from app.api.endpoints import users, news, comments
 
-app = FastAPI(
-    title="Blog API",
-    description="Simple blog with users, news and comments",
-    version="1.0.0"
-)
+# Создаем таблицы
+Base.metadata.create_all(bind=engine)
 
-# Добавляем CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="News CRUD API", version="1.0.0")
 
-# Кастомный JSON response для кириллицы
-class UTF8JSONResponse(JSONResponse):
-    def render(self, content: any) -> bytes:
-        return json.dumps(
-            content,
-            ensure_ascii=False,
-            allow_nan=False,
-            indent=None,
-            separators=(",", ":"),
-        ).encode("utf-8")
+# Подключаем роутеры
+app.include_router(users.router, prefix="/users", tags=["users"])
+app.include_router(news.router, prefix="/news", tags=["news"])
+app.include_router(comments.router, prefix="/comments", tags=["comments"])
 
-@app.get("/", response_class=UTF8JSONResponse)
+@app.get("/")
 def read_root():
-    return {"message": "Blog API работает! Перейдите на /docs для документации API"}
-
-@app.get("/health", response_class=UTF8JSONResponse)
-def health_check():
-    return {"status": "healthy", "message": "Сервер работает корректно"}
-
-from .routes import router
-app.include_router(router, prefix="/api")
+    return {"message": "News CRUD API is running"}
